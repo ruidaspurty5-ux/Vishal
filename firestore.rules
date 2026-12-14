@@ -1,0 +1,157 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidProject(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'title', 'sourceType', 'sourceUrl', 'thumbnailUrl',
+               'durationSec', 'status', 'clipCount', 'avgQualityScore',
+               'captionLanguage', 'summary', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'title', 'sourceType', 'sourceUrl', 'thumbnailUrl',
+               'durationSec', 'status', 'clipCount', 'avgQualityScore',
+               'captionLanguage', 'summary', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.sourceType in ['LOCAL_VIDEO', 'YOUTUBE_URL'] &&
+             data.sourceUrl is string && data.sourceUrl.size() <= 500 &&
+             data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500 &&
+             data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 36000 &&
+             data.status in ['PROCESSING', 'COMPLETED', 'FAILED'] &&
+             data.clipCount is int && data.clipCount >= 0 && data.clipCount <= 15 &&
+             data.avgQualityScore is int && data.avgQualityScore >= 0 && data.avgQualityScore <= 100 &&
+             data.captionLanguage in ['EN', 'HI', 'DUAL'] &&
+             data.summary is string && data.summary.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClip(data, userId, projectId) {
+      return data.keys().hasAll([
+               'userId', 'projectId', 'clipIndex', 'title', 'hook', 'summary',
+               'category', 'startSec', 'endSec', 'qualityScore', 'hookScore',
+               'clarityScore', 'pacingScore', 'captionEn', 'captionHi',
+               'captionStyle', 'exported', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'projectId', 'clipIndex', 'title', 'hook', 'summary',
+               'category', 'startSec', 'endSec', 'qualityScore', 'hookScore',
+               'clarityScore', 'pacingScore', 'captionEn', 'captionHi',
+               'captionStyle', 'exported', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.projectId is string && data.projectId == projectId &&
+             data.clipIndex is int && data.clipIndex >= 1 && data.clipIndex <= 15 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.hook is string && data.hook.size() <= 220 &&
+             data.summary is string && data.summary.size() <= 500 &&
+             data.category in ['HOOK', 'INSIGHT', 'STORY', 'QUOTE', 'TIP', 'DEBATE'] &&
+             data.startSec is int && data.startSec >= 0 && data.startSec <= 36000 &&
+             data.endSec is int && data.endSec >= 1 && data.endSec <= 36000 &&
+             data.endSec > data.startSec &&
+             data.qualityScore is int && data.qualityScore >= 0 && data.qualityScore <= 100 &&
+             data.hookScore is int && data.hookScore >= 0 && data.hookScore <= 100 &&
+             data.clarityScore is int && data.clarityScore >= 0 && data.clarityScore <= 100 &&
+             data.pacingScore is int && data.pacingScore >= 0 && data.pacingScore <= 100 &&
+             data.captionEn is string && data.captionEn.size() <= 1500 &&
+             data.captionHi is string && data.captionHi.size() <= 1500 &&
+             data.captionStyle in ['PURPLE_POP', 'CLEAN_WHITE', 'NEON_BLUE', 'GOLD_BOLD'] &&
+             data.exported is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- USER PROJECTS COLLECTION ---
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidProject(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().sourceType == existing().sourceType &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update project settings/title/status
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'captionLanguage', 'status', 'clipCount',
+                           'avgQualityScore', 'summary', 'updatedAt'
+                         ]) ||
+                         // Action: Attach local authorized video URI to an existing project
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'sourceUrl', 'durationSec', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+
+      // --- GENERATED CLIPS SUBCOLLECTION ---
+      match /clips/{clipId} {
+        allow get: if isOwner(userId) && isValidId(projectId) && isValidId(clipId);
+        allow list: if isOwner(userId) && isValidId(projectId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidId(clipId) &&
+                         isValidClip(incoming(), userId, projectId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/projects/$(projectId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidId(clipId) &&
+                         isValidClip(incoming(), userId, projectId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().clipIndex == existing().clipIndex &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Edit clip metadata, trim bounds, or captions
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'hook', 'startSec', 'endSec',
+                             'captionEn', 'captionHi', 'captionStyle', 'updatedAt'
+                           ]) ||
+                           // Action: Mark clip as exported
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'exported', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(clipId);
+      }
+    }
+  }
+}

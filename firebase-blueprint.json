@@ -1,0 +1,201 @@
+{
+  "entities": {
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "A long-form video project analyzed by ClipGenius AI into 15 vertical Shorts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the video project (1-160 characters)."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["LOCAL_VIDEO", "YOUTUBE_URL"],
+          "description": "Origin type of the source video."
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "YouTube URL or authorized local content URI string."
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Preview thumbnail URL or empty string."
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Duration of the source video in seconds."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PROCESSING", "COMPLETED", "FAILED"],
+          "description": "Current AI analysis status of the project."
+        },
+        "clipCount": {
+          "type": "integer",
+          "description": "Number of generated clips (0-15)."
+        },
+        "avgQualityScore": {
+          "type": "integer",
+          "description": "Average AI quality score across clips (0-100)."
+        },
+        "captionLanguage": {
+          "type": "string",
+          "enum": ["EN", "HI", "DUAL"],
+          "description": "Preferred subtitle display language for this project."
+        },
+        "summary": {
+          "type": "string",
+          "description": "AI-generated contextual summary of the video."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "sourceType",
+        "sourceUrl",
+        "thumbnailUrl",
+        "durationSec",
+        "status",
+        "clipCount",
+        "avgQualityScore",
+        "captionLanguage",
+        "summary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GeneratedClip": {
+      "title": "GeneratedClip",
+      "description": "An AI-discovered vertical Short moment belonging to a VideoProject.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Parent VideoProject document ID."
+        },
+        "clipIndex": {
+          "type": "integer",
+          "description": "1-based index of the clip (1-15)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Punchy headline for the Short clip (1-120 characters)."
+        },
+        "hook": {
+          "type": "string",
+          "description": "Attention-grabbing opening hook sentence."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Why AI selected this moment."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["HOOK", "INSIGHT", "STORY", "QUOTE", "TIP", "DEBATE"],
+          "description": "Editorial category of the clip."
+        },
+        "startSec": {
+          "type": "integer",
+          "description": "Clip start timestamp in seconds."
+        },
+        "endSec": {
+          "type": "integer",
+          "description": "Clip end timestamp in seconds."
+        },
+        "qualityScore": {
+          "type": "integer",
+          "description": "Overall AI viral quality score (0-100)."
+        },
+        "hookScore": {
+          "type": "integer",
+          "description": "Opening hook strength score (0-100)."
+        },
+        "clarityScore": {
+          "type": "integer",
+          "description": "Speech and storytelling clarity score (0-100)."
+        },
+        "pacingScore": {
+          "type": "integer",
+          "description": "Pacing and retention score (0-100)."
+        },
+        "captionEn": {
+          "type": "string",
+          "description": "Synchronized English subtitle script."
+        },
+        "captionHi": {
+          "type": "string",
+          "description": "Synchronized Hindi subtitle script."
+        },
+        "captionStyle": {
+          "type": "string",
+          "enum": ["PURPLE_POP", "CLEAN_WHITE", "NEON_BLUE", "GOLD_BOLD"],
+          "description": "Visual style preset for rendered subtitles."
+        },
+        "exported": {
+          "type": "boolean",
+          "description": "Whether the user has exported this clip."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "projectId",
+        "clipIndex",
+        "title",
+        "hook",
+        "summary",
+        "category",
+        "startSec",
+        "endSec",
+        "qualityScore",
+        "hookScore",
+        "clarityScore",
+        "pacingScore",
+        "captionEn",
+        "captionHi",
+        "captionStyle",
+        "exported",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "User-owned long-form video clipping projects."
+    },
+    "/users/{userId}/projects/{projectId}/clips/{clipId}": {
+      "schema": { "$ref": "#/entities/GeneratedClip" },
+      "description": "AI-generated 15 vertical Short clips nested under a user project."
+    }
+  }
+}

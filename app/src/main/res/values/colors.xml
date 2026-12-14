@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="clipgenius_bg">#08090F</color>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF8B5CF6</color>
+    <color name="purple_700">#FF6D28D9</color>
+    <color name="teal_200">#FF3B82F6</color>
+    <color name="teal_700">#FF2563EB</color>
+    <color name="black">#FF08090F</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

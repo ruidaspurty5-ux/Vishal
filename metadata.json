@@ -1,0 +1,6 @@
+{
+  "name": "ClipGenius AI",
+  "description": "Turn long-form videos into 15 engaging vertical Shorts using AI moment discovery, synchronized Hindi and English captions, and smart vertical reframing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
